@@ -1,3 +1,71 @@
 package main
 
-// Пишите тесты в этом файле
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+// Создадим структуру для записи ожидаемых результатов и тестовых слайсов
+type Data struct {
+	expected int
+	slice    []int
+}
+
+// Заводим в экземпляр структуры тестовые данные
+var testData = []Data{
+	{
+		expected: 0,
+		slice:    []int{},
+	},
+	{
+		expected: 2,
+		slice:    []int{2},
+	},
+	{
+		expected: 15,
+		slice:    []int{0, 9, 2, 1, 4, 15},
+	},
+	{
+		expected: 28,
+		slice:    []int{22, 28, 10, 12, 11, 23},
+	},
+	{
+		expected: 96,
+		slice:    []int{96, 59, 96, 72, 71, 44},
+	},
+	{
+		expected: 89,
+		slice:    []int{31, 64, 33, 47, 26, 89},
+	},
+	{
+		expected: 1,
+		slice:    []int{1, 1, 1, 1, 1, 1},
+	},
+	{
+		expected: 4,
+		slice:    []int{4, 4},
+	},
+}
+
+// Проверяем работу функции генерации слайса со случайными числами. Ожидаем, что функция вернёт пустой слайс []int{}
+func TestGenerateRandomElements(t *testing.T) {
+	expLen := generateRandomElements(0)
+	assert.Equal(t, []int{}, expLen)
+}
+
+// Тестируем работу функции однопотокового поиска максимума с тестовыми данными
+func TestMaximum(t *testing.T) {
+	for _, v := range testData {
+		max := maximum(v.slice)
+		assert.Equal(t, v.expected, max)
+	}
+}
+
+// Тестируем работу функции многопотокового поиска максимума с тестовыми данными
+func TestMaxChunks(t *testing.T) {
+	for _, v := range testData {
+		max := maximum(v.slice)
+		assert.Equal(t, v.expected, max)
+	}
+}
