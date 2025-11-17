@@ -22,10 +22,9 @@ func generateRandomElements(size int) []int {
 	randomSlice := make([]int, size)
 	// Используем локальный источник для генерации чисел и заполняем ими слайс
 	rand := rand.New(rand.NewSource(time.Now().UnixNano()))
-	for i := 0; i < len(randomSlice); i++ {
+	for i := range randomSlice {
 		// Генерируем случайное число
-		src := rand.Intn(100000000)
-		randomSlice[i] = int(src)
+		randomSlice[i] = rand.Int()
 	}
 	// Возвращаем из функции готовый слайс
 	return randomSlice
@@ -66,31 +65,28 @@ func maxChunks(data []int) int {
 		var wg sync.WaitGroup
 		// Создаём слайс для максимумов
 		chunkMaxes := make([]int, CHUNKS)
-		// Для избежания гонки и синхронизации горутин создаём канал, куда будем добавлять результаты работы горутин
-		results := make(chan int, CHUNKS)
 		// Создаём цикл для вызова горутин
 		for j := 0; j < CHUNKS; j++ {
 			wg.Add(1)
-			go func(chunkIndex int) {
+			// Задаём начальный и конечный индексы
+			start := j * (len(data) / CHUNKS)
+			end := start + (len(data) / CHUNKS)
+			// Для последней части конец среза может выйти за границы массива
+			if j == CHUNKS-1 {
+				end = len(data)
+			}
+			// Вызываем горутину для расчета максимума в поделенном срезе
+			go func(chunkedSlice []int) {
 				defer wg.Done()
-				// Задаём начальный и конечный индексы
-				start := chunkIndex * (len(data) / CHUNKS)
-				end := start + (len(data) / CHUNKS)
-				// Для последней части конец среза может выйти за границы массива
-				if chunkIndex == CHUNKS-1 {
-					end = len(data)
-				}
-				chunkMax := maximum(data[start:end])
-				results <- chunkMax
-			}(j)
+				// Находим максимум вызовом maximum()
+				chunkMax := maximum(chunkedSlice)
+				// В слайс chunkMaxes добавляем значение максимума
+				chunkMaxes[j] = chunkMax
+				// Анонимной функции передаём готовый срез с нужным диапазоном индексов
+			}(data[start:end])
+
 		}
 		wg.Wait()
-		// Закрываем канал после цикла
-		close(results)
-		// Из канала достаём значения максимумов на отрезках и добавляем в срез максимумов
-		for i := 0; i < CHUNKS; i++ {
-			chunkMaxes[i] = <-results
-		}
 		// Ищем максимум среди максимальных значений отрезков
 		globalMax = maximum(chunkMaxes)
 	}
